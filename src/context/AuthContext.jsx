@@ -102,12 +102,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      // Call logout endpoint on backend
+      await apiService.auth.logout();
+    } catch (error) {
+      // Even if logout API call fails, clear local state
+      // Continue with logout process
+    } finally {
+      // Clear token and user data from localStorage
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      setToken(null);
+      setUser(null);
+      setIsAuthenticated(false);
+    }
   };
 
   const value = {

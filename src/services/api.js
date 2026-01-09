@@ -53,6 +53,7 @@ const apiService = {
   auth: {
     signup: (data) => api.post('/auth/signup', data),
     login: (data) => api.post('/auth/login', data),
+    logout: () => api.post('/auth/logout'),
     getCurrentUser: () => api.get('/auth/me'),
   },
 
