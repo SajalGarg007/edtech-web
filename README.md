@@ -251,7 +251,7 @@ User (1) ────< (Many) Course
     - Response: Updated course with `isPublished: false` (CourseDTO)
     - **Security:** Only allows unpublish if user owns the course
 
-#### **Learner Search Endpoints** (Public - No Authentication Required)
+#### **Learner Search Endpoints** (Protected - Requires LEARNER Authentication)
 
 11. **GET /api/courses/search**
     - Query Parameters:
@@ -279,6 +279,8 @@ User (1) ────< (Many) Course
       }
       ```
     - **Note:** Only returns published courses with `startDate >= today`
+    - **Security:** Requires authentication - only LEARNER users can access this endpoint
+    - **Security:** Requires authentication - only LEARNER users can access this endpoint
 
 ### Request/Response Examples
 
@@ -434,8 +436,8 @@ The project uses a multi-module Maven structure:
 - **SecurityConfig** class in `edtech-application/src/main/java/com/task/edtech/services/security/`
   - Configure password encoder (BCrypt)
   - Configure JWT authentication filter
-  - Configure public endpoints (signup, login, search)
-  - Configure protected endpoints (all /api/courses/* except search and public)
+  - Configure public endpoints (signup, login)
+  - Configure protected endpoints (all /api/courses/* including search - requires authentication)
   - Disable CSRF for API
   - Configure CORS (allow frontend origin)
 
@@ -528,7 +530,7 @@ The project uses a multi-module Maven structure:
   - Endpoint: `DELETE /api/courses/{id}` - delete course (ownership verified)
   - Endpoint: `POST /api/courses/{id}/publish` - publish course (ownership verified)
   - Endpoint: `POST /api/courses/{id}/unpublish` - unpublish course (ownership verified)
-  - Endpoint: `GET /api/courses/search` - search courses with filters (public, no auth required)
+  - Endpoint: `GET /api/courses/search` - search courses with filters (protected, requires LEARNER authentication)
   - All protected endpoints require authentication (get userId from AuthService)
   - Uses CourseConverter for entity-DTO conversion
 
@@ -855,24 +857,26 @@ REACT_APP_API_BASE_URL=http://localhost:8080/api
 
 #### Step 5.3: Create Course Detail Page
 - Create `CourseDetailPage.jsx` component
-  - **Public Route**: No authentication required
+  - **Protected Route**: Requires authentication (LEARNER users only)
   - Display full course information
   - Show all course fields from CourseDTO
   - Display schedule, address (if in-person), price
   - Show capacity if available
-  - **Note:** Currently, there's no public endpoint for course details. You may need to use the search endpoint or implement a public endpoint on the backend.
+  - Course data should be passed via navigation state from search results
+  - Redirect to search page if course data is not available
 
 ### Phase 6: Routing & Navigation
 
 #### Step 6.1: Set Up React Router
 - Create `App.jsx` with routes:
-  - `/` - Home/Search page (public)
+  - `/` - Landing page (public - shows signin/signup options)
   - `/login` - Login page (public, redirect if authenticated)
   - `/signup` - Signup page (public, redirect if authenticated)
   - `/dashboard` - Provider dashboard (protected, requires PROVIDER)
   - `/courses/new` - Create course (protected, requires PROVIDER)
   - `/courses/:id/edit` - Edit course (protected, requires PROVIDER)
-  - `/courses/search` - Search courses (public)
+  - `/courses/search` - Search courses (protected, requires LEARNER authentication)
+  - `/courses/:id` - Course detail page (protected, requires LEARNER authentication)
 
 #### Step 6.2: Create Protected Route Component
 - Create `ProtectedRoute.jsx` component
@@ -884,7 +888,7 @@ REACT_APP_API_BASE_URL=http://localhost:8080/api
 
 #### Step 6.3: Create Navigation Component
 - Create `Navbar.jsx` component
-  - Show "Search Courses" link (public)
+  - Show "Search Courses" link (if logged in as LEARNER)
   - Show "Login" / "Signup" links (if not logged in)
   - Show "Dashboard" link (if logged in as PROVIDER)
   - Show "Logout" button (if logged in)

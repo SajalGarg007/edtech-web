@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const ProtectedRoute = ({ children, requireProvider = false }) => {
+const ProtectedRoute = ({ children, requireProvider = false, requireLearner = false }) => {
   const { isAuthenticated, user, loading } = useAuth();
 
   // Show loading state while checking authentication
@@ -26,6 +26,15 @@ const ProtectedRoute = ({ children, requireProvider = false }) => {
     // Redirect to appropriate page based on user type
     if (user?.userType === 'LEARNER') {
       return <Navigate to="/courses/search" replace />;
+    }
+    return <Navigate to="/" replace />;
+  }
+
+  // Check if learner access is required
+  if (requireLearner && user?.userType !== 'LEARNER') {
+    // Redirect to appropriate page based on user type
+    if (user?.userType === 'PROVIDER') {
+      return <Navigate to="/dashboard" replace />;
     }
     return <Navigate to="/" replace />;
   }
