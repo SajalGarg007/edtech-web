@@ -35,22 +35,22 @@ const Login = () => {
     try {
       const result = await login(data);
 
-      if (result.success) {
+      if (result.success && result.user) {
         // Redirect based on userType
         const userType = result.user.userType;
         if (userType === 'PROVIDER') {
-          navigate('/dashboard');
+          navigate('/dashboard', { replace: true });
         } else if (userType === 'LEARNER') {
-          navigate('/courses/search');
+          navigate('/courses/search', { replace: true });
         } else {
-          navigate('/');
+          navigate('/', { replace: true });
         }
       } else {
         setError(result.error || 'Login failed. Please try again.');
+        setLoading(false);
       }
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');
-    } finally {
       setLoading(false);
     }
   };

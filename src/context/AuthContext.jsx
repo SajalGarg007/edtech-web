@@ -59,7 +59,8 @@ export const AuthProvider = ({ children }) => {
   const login = async (loginData) => {
     try {
       const response = await apiService.auth.login(loginData);
-      const { token: authToken, user: userData } = response.data;
+      // API returns 'provider' field but it contains UserDTO data
+      const { token: authToken, provider: userData } = response.data;
       
       // Store token and user data
       localStorage.setItem('token', authToken);
@@ -81,7 +82,8 @@ export const AuthProvider = ({ children }) => {
   const signup = async (signupData) => {
     try {
       const response = await apiService.auth.signup(signupData);
-      const { token: authToken, user: userData } = response.data;
+      // API returns 'provider' field but it contains UserDTO data
+      const { token: authToken, provider: userData } = response.data;
       
       // Store token and user data
       localStorage.setItem('token', authToken);

@@ -1,6 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import ProviderDashboard from './pages/ProviderDashboard'
+import CourseForm from './components/CourseForm'
+import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './context/AuthContext'
 
 function App() {
@@ -22,6 +25,30 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute requireProvider={true}>
+            <ProviderDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/new"
+        element={
+          <ProtectedRoute requireProvider={true}>
+            <CourseForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:id/edit"
+        element={
+          <ProtectedRoute requireProvider={true}>
+            <CourseForm />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/"
         element={
