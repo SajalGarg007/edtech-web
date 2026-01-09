@@ -1,976 +1,195 @@
-# React + Vite
+# EdTech Web Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern React-based frontend application for the EdTech platform, built with Vite, React Router, and Tailwind CSS. This application provides interfaces for both course providers and learners to manage and discover educational courses.
 
-Currently, two official plugins are available:
+## 📋 Table of Contents
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- [Prerequisites](#prerequisites)
+- [Project Setup](#project-setup)
+- [Project Structure](#project-structure)
+- [Environment Configuration](#environment-configuration)
+- [Available Scripts](#available-scripts)
+- [Step-by-Step Build Instructions](#step-by-step-build-instructions)
 
-## React Compiler
+## Prerequisites
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Before you begin, ensure you have the following installed:
 
-## Expanding the ESLint configuration
+- **Node.js** (version 20.11.1 or compatible)
+- **npm** (comes with Node.js)
+- **Backend API** running on `http://localhost:8080` (or configured URL)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
----
-# EdTech Course Platform - Architecture & Build Guide
+## Project Setup
 
-## 📋 Project Overview
+### Step 1: Clone and Navigate
 
-A web application that connects course providers (people/organizations running courses) with learners (users searching for courses). Providers can create and manage courses, while learners can search for courses by PIN code and browse results.
-
----
-
-## 🏗️ Architecture Overview
-
-### Technology Stack
-
-**Backend:**
-- Java 21
-- Spring Boot 4.0.1
-- Spring Data JPA
-- PostgreSQL Database
-- Spring Security (for authentication)
-- JWT (JSON Web Tokens) for authentication
-- Maven (build tool - multi-module project)
-- Lombok (for reducing boilerplate code)
-
-**Frontend:**
-- React (with Vite or Create React App)
-- React Router (for navigation)
-- Axios or Fetch API (for HTTP requests)
-- Modern CSS framework (Tailwind CSS or Material-UI)
-
-### Project Structure (Multi-Module Maven)
-
-```
-edtech-parent/
-├── edtech-db/          # Database layer (entities, repositories, services, DTOs, converters)
-├── edtech-api/         # REST API layer (controllers)
-└── edtech-application/ # Application layer (main class, security config, application properties)
+```bash
+# Navigate to the project directory
+cd edtech-web
 ```
 
-**Module Responsibilities:**
-- **edtech-db**: Contains all database-related code (entities, repositories, services, DTOs, converters, security utilities)
-- **edtech-api**: Contains REST controllers for API endpoints
-- **edtech-application**: Contains the main Spring Boot application class, security configuration, and application properties
+### Step 2: Install Dependencies
 
-### System Architecture
-
-```
-┌─────────────────┐         ┌─────────────────┐
-│   React Frontend │ ◄─────► │  Spring Boot    │
-│   (Port 3000)    │  HTTP   │  REST API       │
-│                  │         │  (Port 8080)    │
-└─────────────────┘         └────────┬────────┘
-                                     │
-                                     ▼
-                              ┌──────────────┐
-                              │  PostgreSQL  │
-                              │  Database    │
-                              └──────────────┘
+```bash
+# Install all project dependencies
+npm install
 ```
 
----
+This will install:
+- **React** & **React DOM** - UI library
+- **React Router DOM** - Client-side routing
+- **Axios** - HTTP client for API requests
+- **React Hook Form** - Form management and validation
+- **date-fns** - Date formatting utilities
+- **Tailwind CSS** - Utility-first CSS framework
+- **Vite** - Build tool and dev server
 
-## 📊 Data Schema Design
+### Step 3: Configure Environment Variables
 
-### Entity Relationship Overview
+Create a `.env` file in the root directory:
 
-```
-User (1) ────< (Many) Course
-```
-
-**Note:** The system uses a unified `User` entity with a `UserType` enum to distinguish between `PROVIDER` and `LEARNER` roles. Only users with `UserType.PROVIDER` can create courses.
-
-### Database Tables
-
-#### 1. **users** table
-- `id` (BIGINT, PRIMARY KEY, AUTO_INCREMENT)
-- `internal_id` (UUID, UNIQUE, NOT NULL) - Public identifier
-- `email` (VARCHAR, UNIQUE, NOT NULL)
-- `password_hash` (VARCHAR, NOT NULL) - encrypted password
-- `name` (VARCHAR, NOT NULL) - user's name or organization name
-- `user_type` (VARCHAR, NOT NULL) - "PROVIDER" or "LEARNER"
-- `created_at` (TIMESTAMP, NOT NULL)
-- `updated_at` (TIMESTAMP)
-
-**Indexes:**
-- Unique index on `internal_id`
-- Unique index on `email`
-- Index on `internal_id` for faster lookups
-- Index on `email` for faster lookups
-
-#### 2. **courses** table
-- `id` (BIGINT, PRIMARY KEY, AUTO_INCREMENT)
-- `internal_id` (UUID, UNIQUE, NOT NULL) - Public identifier
-- `user_id` (BIGINT, FOREIGN KEY → users.id, NOT NULL)
-- `title` (VARCHAR, NOT NULL)
-- `description` (TEXT)
-- `category` (VARCHAR, NOT NULL) - Enum: CourseCategory values
-- `mode` (VARCHAR, NOT NULL) - "ONLINE" or "IN_PERSON"
-- `address` (VARCHAR) - required if mode is IN_PERSON
-- `pin_code` (VARCHAR) - required if mode is IN_PERSON
-- `start_date` (DATE, NOT NULL)
-- `end_date` (DATE) - nullable for single-session courses
-- `schedule_info` (VARCHAR) - e.g., "Mon-Fri 6-7pm"
-- `price_amount` (DECIMAL) - nullable if free
-- `is_free` (BOOLEAN, DEFAULT false)
-- `capacity` (INTEGER) - nullable, optional
-- `is_published` (BOOLEAN, DEFAULT false)
-- `created_at` (TIMESTAMP, NOT NULL)
-- `updated_at` (TIMESTAMP)
-
-**Indexes:**
-- Unique index on `internal_id`
-- Unique index on `(user_id, title)` - prevents duplicate course titles per user
-- Index on `internal_id` for faster lookups
-- Index on `(user_id, title)` for faster queries
-
-### Enums
-
-#### UserType
-- `PROVIDER` - Users who can create and manage courses
-- `LEARNER` - Users who can search and view courses
-
-#### CourseMode
-- `ONLINE` - Online courses
-- `IN_PERSON` - In-person courses (requires address and PIN code)
-
-#### CourseCategory
-- Defined in `CourseCategory` enum (e.g., YOGA, CODING, MUSIC, etc.)
-
----
-
-## 🔌 API Design
-
-### Base URL
-`http://localhost:8080/api`
-
-### Authentication
-- JWT-based authentication
-- Token sent in `Authorization: Bearer <token>` header
-- Token expiration: 24 hours (configurable)
-- Token contains user email and ID
-
-### API Endpoints
-
-#### **Authentication Endpoints** (Public)
-
-1. **POST /api/auth/signup**
-   - Request Body: 
-     ```json
-     {
-       "email": "string",
-       "password": "string",
-       "name": "string",
-       "userType": "PROVIDER" | "LEARNER"
-     }
-     ```
-   - Response: 
-     ```json
-     {
-       "token": "string",
-       "provider": {
-         "id": number,
-         "internalId": "uuid",
-         "email": "string",
-         "name": "string",
-         "userType": "PROVIDER" | "LEARNER",
-         "createdAt": "timestamp",
-         "updatedAt": "timestamp"
-       }
-     }
-     ```
-   - **Note:** The response field is named `provider` but contains `UserDTO` data
-
-2. **POST /api/auth/login**
-   - Request Body: 
-     ```json
-     {
-       "email": "string",
-       "password": "string"
-     }
-     ```
-   - Response: Same as signup response
-
-3. **GET /api/auth/me** (Protected)
-   - Headers: `Authorization: Bearer <token>`
-   - Response: 
-     ```json
-     {
-       "id": number,
-       "internalId": "uuid",
-       "email": "string",
-       "name": "string",
-       "userType": "PROVIDER" | "LEARNER",
-       "createdAt": "timestamp",
-       "updatedAt": "timestamp"
-     }
-     ```
-
-#### **Course Management Endpoints** (Protected - Requires JWT)
-
-**Note:** All course management endpoints require authentication and only users with `UserType.PROVIDER` can create courses.
-
-4. **POST /api/courses**
-   - Headers: `Authorization: Bearer <token>`
-   - Request Body: CourseDTO object (see below)
-   - Response: Created course object (CourseDTO)
-   - **Validation:** Only users with `userType: "PROVIDER"` can create courses
-
-5. **GET /api/courses/mine**
-   - Headers: `Authorization: Bearer <token>`
-   - Response: Array of user's courses (CourseDTO[])
-
-6. **GET /api/courses/{id}**
-   - Headers: `Authorization: Bearer <token>`
-   - Response: Course detail object (CourseDTO)
-   - **Security:** Only returns course if user owns it
-
-7. **PUT /api/courses/{id}**
-   - Headers: `Authorization: Bearer <token>`
-   - Request Body: CourseDTO object
-   - Response: Updated course object (CourseDTO)
-   - **Security:** Only allows update if user owns the course
-
-8. **DELETE /api/courses/{id}**
-   - Headers: `Authorization: Bearer <token>`
-   - Response: 204 No Content
-   - **Security:** Only allows deletion if user owns the course
-
-9. **POST /api/courses/{id}/publish**
-   - Headers: `Authorization: Bearer <token>`
-   - Response: Updated course with `isPublished: true` (CourseDTO)
-   - **Security:** Only allows publish if user owns the course
-
-10. **POST /api/courses/{id}/unpublish**
-    - Headers: `Authorization: Bearer <token>`
-    - Response: Updated course with `isPublished: false` (CourseDTO)
-    - **Security:** Only allows unpublish if user owns the course
-
-#### **Learner Search Endpoints** (Protected - Requires LEARNER Authentication)
-
-11. **GET /api/courses/search**
-    - Query Parameters:
-      - `pinCode` (required): PIN code to search
-      - `filterPinCode` (optional): Override search PIN code
-      - `category` (optional): Filter by CourseCategory enum value
-      - `mode` (optional): "ONLINE" or "IN_PERSON"
-      - `isFree` (optional): true/false
-      - `startFrom` (optional): Start date filter (YYYY-MM-DD format)
-      - `startTo` (optional): End date filter (YYYY-MM-DD format)
-      - `page` (optional): Page number (default: 0)
-      - `size` (optional): Page size (default: 10)
-      - `sortBy` (optional): Sort field (default: "startDate")
-      - `sortDir` (optional): Sort direction - "ASC" or "DESC" (default: "ASC")
-    - Response: Paginated list of published courses
-      ```json
-      {
-        "content": [CourseDTO[]],
-        "totalElements": number,
-        "totalPages": number,
-        "number": number,
-        "size": number,
-        "first": boolean,
-        "last": boolean
-      }
-      ```
-    - **Note:** Only returns published courses with `startDate >= today`
-    - **Security:** Requires authentication - only LEARNER users can access this endpoint
-    - **Security:** Requires authentication - only LEARNER users can access this endpoint
-
-### Request/Response Examples
-
-**Signup Request:**
-```json
-{
-  "name": "John Doe",
-  "email": "john@example.com",
-  "password": "password123",
-  "userType": "PROVIDER"
-}
+```bash
+# Create .env file
+touch .env
 ```
 
-**Course Creation Request (CourseDTO):**
-```json
-{
-  "title": "Yoga for Beginners",
-  "description": "Learn basic yoga poses",
-  "category": "YOGA",
-  "mode": "IN_PERSON",
-  "address": "123 Main St",
-  "pinCode": "110001",
-  "startDate": "2025-02-01",
-  "endDate": "2025-02-28",
-  "scheduleInfo": "Mon-Fri 6-7pm",
-  "priceAmount": 5000.00,
-  "isFree": false,
-  "capacity": 20
-}
+Add the following environment variable:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-**Course Search Response:**
-```json
-{
-  "content": [
-    {
-      "title": "Yoga for Beginners",
-      "description": "Learn basic yoga poses",
-      "category": "YOGA",
-      "mode": "IN_PERSON",
-      "address": "123 Main St",
-      "pinCode": "110001",
-      "startDate": "2025-02-01",
-      "endDate": "2025-02-28",
-      "scheduleInfo": "Mon-Fri 6-7pm",
-      "priceAmount": 5000.00,
-      "isFree": false,
-      "capacity": 20
-    }
-  ],
-  "totalElements": 1,
-  "totalPages": 1,
-  "number": 0,
-  "size": 10,
-  "first": true,
-  "last": true
-}
+> **Note:** The `.env` file is already included in `.gitignore` to prevent committing sensitive data.
+
+### Step 4: Start Development Server
+
+```bash
+# Start the development server on port 3000
+npm run dev
 ```
 
----
+The application will be available at `http://localhost:3000`
 
-## 🔍 Search Behavior Logic
+### Step 5: Build for Production
 
-### PIN Code Matching Strategy
-- **Prefix Match**: Courses where PIN code starts with the provided prefix
-  - Example: PIN "110001" matches "110001", "110002", "110003", etc.
-- Only return courses where `start_date >= current_date` (future courses only)
-- Only return courses where `is_published = true`
+```bash
+# Create production build
+npm run build
 
-### Filtering & Sorting
-- Default sort: `start_date` ascending (earliest first)
-- Filters are applied in combination (AND logic)
-- Date range filter: `startFrom` and `startTo` filter courses by `start_date`
-- All filters are optional except `pinCode`
-
----
-
-## 🛠️ Step-by-Step Backend Build Instructions
-
-### Phase 1: Project Setup & Dependencies
-
-#### Step 1.1: Verify Prerequisites
-- Ensure Java 21 is installed (`java -version`)
-- Ensure Maven is installed (`mvn -version`)
-- Ensure PostgreSQL is installed and running
-- Create a database named `edtech_db` in PostgreSQL
-
-#### Step 1.2: Project Structure
-The project uses a multi-module Maven structure:
-- **edtech-parent**: Parent POM managing all modules
-- **edtech-db**: Database layer module
-- **edtech-api**: REST API layer module
-- **edtech-application**: Application layer module
-
-#### Step 1.3: Configure Application Properties
-- Update `edtech-application/src/main/resources/application.properties` with:
-  - Server port (8080)
-  - JPA/Hibernate settings
-  - Database connection settings (use environment variables)
-  - JWT secret key (use environment variable)
-  - JWT expiration time
-- Ensure `application-local.properties` is in `.gitignore` and contains actual database credentials
-
-### Phase 2: Database Layer
-
-#### Step 2.1: Entity Classes
-- **BaseEntity**: Abstract base class with `id` and `internalId` (UUID)
-  - Uses `@SuperBuilder` for Lombok builder pattern
-  - Auto-generates `internalId` on persist
-  
-- **User** entity class in `edtech-db/src/main/java/com/task/edtech/db/entity/`
-  - Extends `BaseEntity`
-  - Fields: email, passwordHash, name, userType, createdAt, updatedAt
-  - JPA annotations (@Entity, @Table, @Id, @GeneratedValue, etc.)
-  - Validation annotations (@NotNull, @Email, etc.)
-  - Relationship: OneToMany with Course
-  - Uses `@SuperBuilder` for inheritance support
-
-- **Course** entity class in `edtech-db/src/main/java/com/task/edtech/db/entity/`
-  - Extends `BaseEntity`
-  - All fields as per schema design
-  - JPA annotations
-  - Validation annotations
-  - Relationship: ManyToOne with User
-  - Enum for CourseMode (ONLINE, IN_PERSON)
-  - Enum for CourseCategory
-  - Uses `@SuperBuilder` for inheritance support
-
-#### Step 2.2: Repository Interfaces
-- **UserRepository** interface extending `JpaRepository<User, Long>`
-  - Method: `findByEmail(String email)`
-  - Method: `findByInternalId(UUID internalId)`
-  - Method: `existsByEmail(String email)`
-  - All methods use `@Query` annotations
-
-- **CourseRepository** interface extending `JpaRepository<Course, Long>`
-  - Method: `getAllByUserId(Long userId)`
-  - Method: `getAllByUserId(Long userId, Pageable pageable)`
-  - Method: `findByUserIdAndTitle(Long userId, String title)`
-  - Method: `countByUserId(Long userId)`
-  - Method: `findByInternalId(UUID internalId)`
-  - Method: `searchCourses(...)` - complex search with filters
-  - All methods use `@Query` annotations
-
-#### Step 2.3: Configure Database
-- Ensure `spring.jpa.hibernate.ddl-auto=update` in properties
-- Run application to create tables automatically
-- Verify tables are created in PostgreSQL
-
-### Phase 3: Security & Authentication
-
-#### Step 3.1: Security Configuration
-- **SecurityConfig** class in `edtech-application/src/main/java/com/task/edtech/services/security/`
-  - Configure password encoder (BCrypt)
-  - Configure JWT authentication filter
-  - Configure public endpoints (signup, login)
-  - Configure protected endpoints (all /api/courses/* including search - requires authentication)
-  - Disable CSRF for API
-  - Configure CORS (allow frontend origin)
-
-#### Step 3.2: JWT Utility Class
-- **JwtUtil** class in `edtech-db/src/main/java/com/task/edtech/db/security/`
-  - Method: `generateToken(String email, Long id)`
-  - Method: `validateToken(String token)`
-  - Method: `getEmailFromToken(String token)`
-  - Method: `getIdFromToken(String token)`
-
-#### Step 3.3: JWT Authentication Filter
-- **JwtAuthenticationFilter** class in `edtech-application/src/main/java/com/task/edtech/services/security/`
-  - Extends `OncePerRequestFilter`
-  - Extract token from Authorization header
-  - Validate token
-  - Set authentication in SecurityContext
-
-#### Step 3.4: Authentication Service
-- **AuthService** interface in `edtech-db/src/main/java/com/task/edtech/db/service/`
-- **AuthServiceImpl** in `edtech-db/src/main/java/com/task/edtech/db/service/impl/`
-  - Method: `signup(SignupRequest)` - create user, hash password, return JWT
-  - Method: `login(LoginRequest)` - verify credentials, return JWT
-  - Method: `getCurrentUser()` - get user from SecurityContext
-  - Method: `getCurrentUserId()` - get current user's ID
-
-### Phase 4: DTOs & Request/Response Models
-
-#### Step 4.1: Request DTOs
-- **SignupRequest** class with email, password, name, **userType** (required)
-- **LoginRequest** class with email, password
-- **CourseDTO** class with all course fields (used for both create and update)
-
-#### Step 4.2: Response DTOs
-- **AuthResponse** class with token and user info (field named `provider` but contains UserDTO)
-- **UserDTO** class with user information
-- **CourseDTO** class with all course fields
-- **SearchFilters** class for search query parameters
-
-#### Step 4.3: Converter Classes
-- **UserConverter** class in `edtech-db/src/main/java/com/task/edtech/db/converter/`
-  - Method: `toDto(User entity)` - converts User to UserDTO
-  - Method: `toEntity(UserDTO dto)` - converts UserDTO to User
-
-- **CourseConverter** class in `edtech-db/src/main/java/com/task/edtech/db/converter/`
-  - Method: `toDto(Course entity)` - converts Course to CourseDTO
-  - Method: `toEntity(CourseDTO dto, Long userId)` - converts CourseDTO to Course, resolves User foreign key
-
-### Phase 5: Service Layer
-
-#### Step 5.1: User Service
-- **UserService** interface in `edtech-db/src/main/java/com/task/edtech/db/service/`
-- **UserServiceImpl** in `edtech-db/src/main/java/com/task/edtech/db/service/impl/`
-  - Method: `findById(Long id)`
-  - Method: `findByInternalId(UUID internalId)`
-  - Method: `findByEmail(String email)`
-  - Method: `existsByEmail(String email)`
-  - Method: `addOrUpdate(User user)`
-  - Method: `delete(User user)`
-  - Method: `deleteById(Long id)`
-
-#### Step 5.2: Course Service
-- **CourseService** interface in `edtech-db/src/main/java/com/task/edtech/db/service/`
-- **CourseServiceImpl** in `edtech-db/src/main/java/com/task/edtech/db/service/impl/`
-  - Method: `findById(Long courseId)`
-  - Method: `findByInternalId(UUID courseInternalId)`
-  - Method: `findByUserIdAndTitle(Long userId, String title)`
-  - Method: `countByUserId(Long userId)`
-  - Method: `addOrUpdate(Course course)` - handles both create and update
-  - Method: `delete(Course course)`
-  - Method: `publishCourse(UUID courseInternalId)`
-  - Method: `unpublishCourse(UUID courseInternalId)`
-  - Method: `getAllByUserId(Long userId)`
-  - Method: `getAllByUserId(Long userId, Pageable pageable)`
-  - Method: `searchCourses(String pinCode, SearchFilters filters, Pageable pageable)`
-
-### Phase 6: Controller Layer
-
-#### Step 6.1: Authentication Controller
-- **AuthController** class in `edtech-api/src/main/java/com/task/edtech/api/controller/`
-  - Endpoint: `POST /api/auth/signup` - call AuthService.signup
-  - Endpoint: `POST /api/auth/login` - call AuthService.login
-  - Endpoint: `GET /api/auth/me` - call AuthService.getCurrentUser, convert to UserDTO
-
-#### Step 6.2: Course Controller
-- **CourseController** class in `edtech-api/src/main/java/com/task/edtech/api/controller/`
-  - Endpoint: `POST /api/courses` - create course (requires PROVIDER userType)
-  - Endpoint: `GET /api/courses/mine` - get user's courses
-  - Endpoint: `GET /api/courses/{id}` - get course detail (ownership verified)
-  - Endpoint: `PUT /api/courses/{id}` - update course (ownership verified)
-  - Endpoint: `DELETE /api/courses/{id}` - delete course (ownership verified)
-  - Endpoint: `POST /api/courses/{id}/publish` - publish course (ownership verified)
-  - Endpoint: `POST /api/courses/{id}/unpublish` - unpublish course (ownership verified)
-  - Endpoint: `GET /api/courses/search` - search courses with filters (protected, requires LEARNER authentication)
-  - All protected endpoints require authentication (get userId from AuthService)
-  - Uses CourseConverter for entity-DTO conversion
-
-### Phase 7: Exception Handling
-
-#### Step 7.1: Custom Exceptions
-- **EntityNotFoundException** class in `edtech-db/src/main/java/com/task/edtech/db/exception/`
-  - Extends RuntimeException
-  - Used when entities are not found
-
-#### Step 7.2: Global Exception Handler (To Be Implemented)
-- Create `GlobalExceptionHandler` class with `@ControllerAdvice`
-  - Handle EntityNotFoundException → 404
-  - Handle validation errors → 400
-  - Handle generic exceptions → 500
-
-### Phase 8: Testing & Validation
-
-#### Step 8.1: Test Database Connection
-- Run application from `edtech-application` module
-- Verify database tables are created
-- Check application logs for any errors
-
-#### Step 8.2: Test Authentication Endpoints
-- Use Postman or curl to test:
-  - Signup endpoint (with userType field)
-  - Login endpoint
-  - Get current user endpoint (with token)
-
-#### Step 8.3: Test Course Management Endpoints
-- Test creating a course (with authentication, as PROVIDER)
-- Test getting user's courses
-- Test updating a course
-- Test deleting a course
-- Test publish/unpublish
-
-#### Step 8.4: Test Search Endpoints
-- Test search by PIN code
-- Test search with filters
-- Test pagination
-- Verify only published and future courses are returned
-
-#### Step 8.5: Validate Business Logic
-- Verify PIN code matching (prefix match)
-- Verify date filtering
-- Verify ownership checks (users can only modify their own courses)
-- Verify only PROVIDER users can create courses
-
-### Phase 9: Final Configuration
-
-#### Step 9.1: Configure CORS
-- Update SecurityConfig to allow frontend origin (http://localhost:3000, http://localhost:5173)
-- Allow necessary HTTP methods (GET, POST, PUT, DELETE)
-- Allow necessary headers (Authorization, Content-Type)
-
-#### Step 9.2: Add Logging
-- Configure logging levels
-- Add logging statements in service methods
-- Log authentication attempts
-- Log course creation/updates
-
-#### Step 9.3: Environment Variables
-- Ensure all sensitive data (DB credentials, JWT secret) are in `application-local.properties`
-- Document required environment variables in README
-
----
-
-## 🔐 Security Considerations
-
-### Backend Security
-- Use BCrypt for password hashing (never store plain passwords)
-- Validate all inputs (use Jakarta Bean Validation)
-- Sanitize user inputs to prevent SQL injection (JPA handles this)
-- Use HTTPS in production
-- Implement rate limiting for authentication endpoints (to be added)
-- Validate JWT tokens properly
-- Check ownership before allowing course modifications
-- Verify userType before allowing course creation (only PROVIDER)
-
-### Frontend Security
-- Store JWT token securely (localStorage - consider httpOnly cookies for production)
-- Never expose sensitive data in client-side code
-- Validate inputs on frontend (but always validate on backend too)
-- Handle tokens expiration gracefully
-- Implement proper logout (clear tokens)
-- Protect routes based on authentication and userType
-
----
-
-## 📝 Environment Variables
-
-### Backend (`edtech-application/src/main/resources/application-local.properties`)
-```
-spring.datasource.url=jdbc:postgresql://localhost:5432/edtech_db
-spring.datasource.username=postgres
-spring.datasource.password=your_password
-app.jwt.secret=your_jwt_secret_key_minimum_256_bits_for_hmac_sha_algorithms
-app.jwt.expiration=86400000
+# Preview production build
+npm run preview
 ```
 
-### Frontend (`.env`)
+## Project Structure
+
 ```
-REACT_APP_API_BASE_URL=http://localhost:8080/api
+edtech-web/
+├── public/                 # Static assets
+│   └── vite.svg
+├── src/
+│   ├── assets/           # Images, icons, and other static assets
+│   │   └── react.svg
+│   ├── components/       # Reusable React components
+│   │   ├── CourseCard.jsx          # Course card display component
+│   │   ├── CourseForm.jsx          # Course create/edit form
+│   │   ├── CourseList.jsx          # Course list display component
+│   │   └── ProtectedRoute.jsx      # Route protection wrapper
+│   ├── context/          # React Context providers
+│   │   └── AuthContext.jsx        # Authentication state management
+│   ├── hooks/            # Custom React hooks (currently empty)
+│   ├── pages/            # Page components (routes)
+│   │   ├── CourseDetailPage.jsx    # Course detail view (Learner)
+│   │   ├── LandingPage.jsx         # Landing/home page
+│   │   ├── Login.jsx              # Login page
+│   │   ├── ProviderDashboard.jsx  # Provider dashboard
+│   │   ├── SearchPage.jsx         # Course search page (Learner)
+│   │   └── Signup.jsx             # Signup page
+│   ├── services/         # API and external service integrations
+│   │   └── api.js                 # Axios configuration and API methods
+│   ├── utils/            # Utility functions (currently empty)
+│   ├── App.jsx           # Main app component with routing
+│   ├── App.css           # App-specific styles
+│   ├── index.css         # Global styles and Tailwind imports
+│   └── main.jsx          # Application entry point
+├── .env                  # Environment variables (not in git)
+├── .gitignore           # Git ignore rules
+├── eslint.config.js     # ESLint configuration
+├── index.html           # HTML template
+├── package.json         # Project dependencies and scripts
+├── package-lock.json    # Locked dependency versions
+├── postcss.config.js    # PostCSS configuration for Tailwind
+├── tailwind.config.js   # Tailwind CSS configuration
+├── vite.config.js       # Vite build configuration
+└── README.md            # This file
 ```
 
----
+### Key Directories Explained
 
-## 🚀 Deployment Considerations
+- **`src/components/`** - Reusable UI components used across multiple pages
+- **`src/pages/`** - Full-page components that correspond to routes
+- **`src/context/`** - Global state management using React Context API
+- **`src/services/`** - API service layer with Axios configuration
+- **`src/hooks/`** - Custom React hooks for shared logic
+- **`src/utils/`** - Helper functions and utilities
 
-### Backend Deployment
-- Build JAR file: `mvn clean package` (from parent directory)
-- Run JAR: `java -jar edtech-application/target/edtech-application-0.0.1-SNAPSHOT.jar`
-- Configure production database
-- Set environment variables for production
-- Use process manager (PM2, systemd)
-- Configure reverse proxy (Nginx)
+## Environment Configuration
 
-### Frontend Deployment
-- Build production bundle: `npm run build`
-- Serve static files (Nginx, Apache, or CDN)
-- Configure API base URL for production
-- Set up HTTPS
+### Environment Variables
 
----
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `VITE_API_BASE_URL` | Backend API base URL | `http://localhost:8080/api` |
 
-## 📚 Next Steps After Backend Completion
+### Accessing Environment Variables
 
-1. Test all API endpoints thoroughly
-2. Document API using Swagger/OpenAPI (optional)
-3. Add unit tests for services
-4. Add integration tests for controllers
-5. Implement GlobalExceptionHandler
-6. Add rate limiting
-7. Set up CI/CD pipeline (optional)
-8. Prepare for frontend integration
+In your code, access environment variables using:
 
----
+```javascript
+const API_URL = import.meta.env.VITE_API_BASE_URL;
+```
 
-## 📚 Next Steps After Frontend Completion
+> **Important:** Only variables prefixed with `VITE_` are exposed to the client-side code.
 
-1. Test end-to-end user flows
-2. Optimize performance
-3. Add analytics (optional)
-4. Set up error tracking (optional)
-5. Deploy to production
-6. Monitor and maintain
+## Available Scripts
 
----
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server (port 3000) |
+| `npm run build` | Build for production |
+| `npm run preview` | Preview production build locally |
+| `npm run lint` | Run ESLint to check code quality |
 
-## 🐛 Common Issues & Solutions
+## Features
 
-### Backend Issues
-- **Database connection error**: Check PostgreSQL is running and credentials are correct
-- **JWT token invalid**: Verify JWT secret is consistent
-- **CORS error**: Update SecurityConfig to allow frontend origin
-- **Table not created**: Check `spring.jpa.hibernate.ddl-auto` setting
-- **Builder compilation error**: Ensure BaseEntity uses `@SuperBuilder` and child entities also use `@SuperBuilder`
+### For Providers
+- ✅ User authentication (signup/login)
+- ✅ Create, edit, and delete courses
+- ✅ Publish/unpublish courses
+- ✅ View all created courses
+- ✅ Dashboard with course management
 
-### Frontend Issues
-- **API calls failing**: Check CORS configuration and API base URL
-- **Token not persisting**: Check localStorage implementation
-- **Routing not working**: Verify React Router setup
-- **Build errors**: Check Node version and dependencies
-- **401 errors**: Check if token is being sent in Authorization header
+### For Learners
+- ✅ User authentication (signup/login)
+- ✅ Search courses (with optional PIN code filtering)
+- ✅ Filter courses by category, mode, price, and date
+- ✅ View course details
+- ✅ Browse all available courses
 
----
+## Technology Stack
 
-## 📖 Additional Resources
+- **React 19.2.0** - UI library
+- **Vite 6.0.0** - Build tool and dev server
+- **React Router DOM 7.12.0** - Client-side routing
+- **Axios 1.13.2** - HTTP client
+- **React Hook Form 7.70.0** - Form management
+- **Tailwind CSS 4.1.18** - Styling framework
+- **date-fns 4.1.0** - Date utilities
 
-- Spring Boot Documentation: https://spring.io/projects/spring-boot
-- React Documentation: https://react.dev
-- PostgreSQL Documentation: https://www.postgresql.org/docs
-- JWT Documentation: https://jwt.io
-- Lombok Documentation: https://projectlombok.org
+## Notes
 
----
-
-**Note**: This is a step-by-step guide. Follow each phase sequentially. Do not skip steps as later phases depend on earlier ones. Test thoroughly after each phase before moving to the next.
-
-
-
-
-## 🎨 Step-by-Step Frontend Build Instructions
-
-### Phase 1: Project Setup
-
-#### Step 1.1: Create React Project
-- Navigate to project root directory (separate from backend)
-- Run command to create React app (using Vite or Create React App)
-- Install dependencies
-
-#### Step 1.2: Install Additional Dependencies
-- Install React Router for navigation
-- Install Axios for HTTP requests
-- Install a CSS framework (Tailwind CSS or Material-UI)
-- Install form handling library (React Hook Form)
-- Install date handling library (date-fns or moment.js)
-
-#### Step 1.3: Configure Environment Variables
-- Create `.env` file
-- Add `REACT_APP_API_BASE_URL=http://localhost:8080/api`
-- Add `.env` to `.gitignore`
-
-### Phase 2: Project Structure
-
-#### Step 2.1: Create Folder Structure
-- Create `src/components` folder
-- Create `src/pages` folder
-- Create `src/services` folder (for API calls)
-- Create `src/utils` folder (for utilities)
-- Create `src/context` folder (for React Context if needed)
-- Create `src/hooks` folder (for custom hooks)
-
-#### Step 2.2: Create API Service Layer
-- Create `api.js` or `api.ts` file
-  - Configure Axios instance with base URL: `http://localhost:8080/api`
-  - Add request interceptor to attach JWT token from localStorage
-  - Add response interceptor for error handling (401 → redirect to login)
-  - Create API methods for all endpoints:
-    - `auth.signup(data)` - POST /api/auth/signup
-    - `auth.login(data)` - POST /api/auth/login
-    - `auth.getCurrentUser()` - GET /api/auth/me
-    - `courses.create(data)` - POST /api/courses
-    - `courses.getMine()` - GET /api/courses/mine
-    - `courses.getById(id)` - GET /api/courses/{id}
-    - `courses.update(id, data)` - PUT /api/courses/{id}
-    - `courses.delete(id)` - DELETE /api/courses/{id}
-    - `courses.publish(id)` - POST /api/courses/{id}/publish
-    - `courses.unpublish(id)` - POST /api/courses/{id}/unpublish
-    - `courses.search(params)` - GET /api/courses/search
-
-### Phase 3: Authentication Pages
-
-#### Step 3.1: Create Login Page
-- Create `Login.jsx` component
-  - Form with email and password fields
-  - Submit handler calls `auth.login(data)`
-  - Store JWT token in localStorage
-  - Store user data in context/state
-  - Redirect based on userType:
-    - PROVIDER → provider dashboard
-    - LEARNER → search page
-
-#### Step 3.2: Create Signup Page
-- Create `Signup.jsx` component
-  - Form with email, password, name, and **userType** fields
-  - userType field: Radio buttons or dropdown with "PROVIDER" and "LEARNER" options
-  - Submit handler calls `auth.signup(data)`
-  - Store JWT token in localStorage
-  - Store user data in context/state
-  - Redirect based on userType:
-    - PROVIDER → provider dashboard
-    - LEARNER → search page
-
-#### Step 3.3: Create Auth Context
-- Create `AuthContext.jsx` to manage authentication state
-  - Store: user, token, isAuthenticated
-  - Methods: login, signup, logout, getCurrentUser
-  - Provide auth state and methods to all components
-  - Check token on app load and restore session
-
-### Phase 4: Provider Dashboard
-
-#### Step 4.1: Create Provider Dashboard Page
-- Create `ProviderDashboard.jsx` component
-  - **Protected Route**: Only accessible if user is authenticated and userType is PROVIDER
-  - Display list of provider's courses (call `courses.getMine()`)
-  - Add "Create New Course" button
-  - Show course status (published/unpublished)
-  - Add edit/delete buttons for each course
-  - Add publish/unpublish toggle buttons
-
-#### Step 4.2: Create Course Form Component
-- Create `CourseForm.jsx` component
-  - Form with all course fields (matching CourseDTO structure)
-  - Handle both create and edit modes
-  - Validation for required fields:
-    - title (required, max 200 chars)
-    - category (required, enum)
-    - mode (required, enum)
-    - startDate (required)
-    - address and pinCode (required if mode is IN_PERSON)
-    - priceAmount (required if isFree is false)
-  - Conditional fields (address/pin code only for in-person)
-  - Submit handler:
-    - Create: `courses.create(data)`
-    - Update: `courses.update(id, data)`
-  - Redirect to dashboard on success
-
-#### Step 4.3: Create Course List Component
-- Create `CourseList.jsx` component
-  - Display courses in cards or table
-  - Show course details (title, category, dates, status)
-  - Add publish/unpublish toggle (call `courses.publish(id)` or `courses.unpublish(id)`)
-  - Add edit and delete actions
-  - Show confirmation dialog before delete
-
-### Phase 5: Learner Search Pages
-
-#### Step 5.1: Create Search Page
-- Create `SearchPage.jsx` component
-  - PIN code search input (required)
-  - Filter sidebar/bar with:
-    - Category dropdown (CourseCategory enum values)
-    - Mode toggle (Online/In-Person)
-    - Price filter (Free/Paid - boolean)
-    - Date range picker (startFrom, startTo)
-  - Display search results with pagination
-  - Call `courses.search(params)` with query parameters:
-    - pinCode (required)
-    - category, mode, isFree, startFrom, startTo (optional)
-    - page, size, sortBy, sortDir (pagination)
-  - Handle pagination controls
-  - Show loading state
-  - Show empty state if no results
-
-#### Step 5.2: Create Course Card Component
-- Create `CourseCard.jsx` component
-  - Display course summary (title, category, dates, price, location)
-  - Clickable to view details (navigate to course detail page)
-  - Show "Free" badge if course is free
-  - Show mode badge (Online/In-Person)
-  - Show location (address, pinCode) for in-person courses
-
-#### Step 5.3: Create Course Detail Page
-- Create `CourseDetailPage.jsx` component
-  - **Protected Route**: Requires authentication (LEARNER users only)
-  - Display full course information
-  - Show all course fields from CourseDTO
-  - Display schedule, address (if in-person), price
-  - Show capacity if available
-  - Course data should be passed via navigation state from search results
-  - Redirect to search page if course data is not available
-
-### Phase 6: Routing & Navigation
-
-#### Step 6.1: Set Up React Router
-- Create `App.jsx` with routes:
-  - `/` - Landing page (public - shows signin/signup options)
-  - `/login` - Login page (public, redirect if authenticated)
-  - `/signup` - Signup page (public, redirect if authenticated)
-  - `/dashboard` - Provider dashboard (protected, requires PROVIDER)
-  - `/courses/new` - Create course (protected, requires PROVIDER)
-  - `/courses/:id/edit` - Edit course (protected, requires PROVIDER)
-  - `/courses/search` - Search courses (protected, requires LEARNER authentication)
-  - `/courses/:id` - Course detail page (protected, requires LEARNER authentication)
-
-#### Step 6.2: Create Protected Route Component
-- Create `ProtectedRoute.jsx` component
-  - Check if user is authenticated
-  - Check if user has required userType (for PROVIDER routes)
-  - Redirect to login if not authenticated
-  - Redirect to appropriate page if wrong userType
-  - Render children if authenticated and authorized
-
-#### Step 6.3: Create Navigation Component
-- Create `Navbar.jsx` component
-  - Show "Search Courses" link (if logged in as LEARNER)
-  - Show "Login" / "Signup" links (if not logged in)
-  - Show "Dashboard" link (if logged in as PROVIDER)
-  - Show "Logout" button (if logged in)
-  - Display user name/email
-
-### Phase 7: Styling & UI
-
-#### Step 7.1: Apply CSS Framework
-- Configure Tailwind CSS or Material-UI theme
-- Create consistent color scheme
-- Define typography styles
-
-#### Step 7.2: Style Components
-- Style all pages and components
-- Ensure responsive design (mobile-friendly)
-- Add loading states
-- Add error messages
-- Add success notifications
-
-#### Step 7.3: Add Icons
-- Install icon library (React Icons or Material Icons)
-- Add icons to buttons and navigation
-
-### Phase 8: State Management
-
-#### Step 8.1: Implement State Management
-- Use React Context for global state (auth, user)
-- Use local state for component-specific data
-- Use React Query or SWR for server state (optional, recommended)
-
-#### Step 8.2: Handle Loading & Error States
-- Add loading spinners
-- Display error messages
-- Handle network errors gracefully
-- Handle 401 errors (token expired) → redirect to login
-
-### Phase 9: Testing & Integration
-
-#### Step 9.1: Test Authentication Flow
-- Test signup flow (with userType selection)
-- Test login flow
-- Test logout flow
-- Test token persistence
-- Test session restoration on page reload
-
-#### Step 9.2: Test Provider Flow
-- Test creating a course (as PROVIDER)
-- Test viewing course list
-- Test editing a course
-- Test deleting a course
-- Test publish/unpublish
-- Test that LEARNER users cannot access provider routes
-
-#### Step 9.3: Test Learner Flow
-- Test searching by PIN code
-- Test filtering results
-- Test pagination
-- Test that search works without authentication
-
-#### Step 9.4: Test Integration
-- Ensure frontend connects to backend API
-- Test CORS configuration
-- Test error handling
-- Test edge cases
-- Test with different userTypes
-
-### Phase 10: Final Polish
-
-#### Step 10.1: Add Form Validation
-- Validate all forms on frontend
-- Show helpful error messages
-- Prevent invalid submissions
-- Match backend validation rules
-
-#### Step 10.2: Optimize Performance
-- Add loading states
-- Implement pagination properly
-- Optimize re-renders
-- Add debouncing for search input
-
-#### Step 10.3: Add User Feedback
-- Add success messages (toasts/notifications)
-- Add confirmation dialogs for delete actions
-- Improve error messages
-- Show validation errors inline
+- The backend API should be running on `http://localhost:8080` (or as configured in `.env`)
+- All API endpoints require authentication except signup/login
+- Course search supports optional PIN code (1-6 digits) for location-based filtering
+- PIN code can be left empty to search all courses
+- JWT tokens are stored in localStorage
+- Session is automatically restored on page reload
